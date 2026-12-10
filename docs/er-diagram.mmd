@@ -1,0 +1,90 @@
+erDiagram
+    users ||--o{ webhook_endpoints : owns
+    users ||--o{ events : ingests
+    webhook_endpoints ||--o{ endpoint_subscriptions : subscribes
+    webhook_endpoints ||--o{ deliveries : targets
+    events ||--o{ deliveries : fans_out
+    deliveries ||--o{ delivery_attempts : records
+    deliveries ||--o{ outbox : schedules
+
+    users {
+        uuid id PK
+        varchar name
+        varchar email UK
+        varchar password_hash
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    webhook_endpoints {
+        uuid id PK
+        uuid user_id FK
+        varchar name
+        varchar url
+        varchar status
+        varchar signing_secret_encrypted
+        int rate_limit_per_second
+        timestamptz created_at
+        timestamptz updated_at
+        timestamptz deleted_at
+    }
+
+    endpoint_subscriptions {
+        uuid id PK
+        uuid endpoint_id FK
+        varchar event_type
+    }
+
+    events {
+        uuid id PK
+        uuid user_id FK
+        varchar event_type
+        varchar source
+        jsonb payload
+        varchar idempotency_key
+        timestamptz created_at
+    }
+
+    deliveries {
+        uuid id PK
+        uuid event_id FK
+        uuid endpoint_id FK
+        varchar endpoint_url_snapshot
+        varchar status
+        int attempt_count
+        timestamptz next_attempt_at
+        varchar locked_by
+        timestamptz locked_until
+        uuid claim_token
+        int last_http_status
+        varchar last_error
+        bigint response_time_ms
+        uuid manual_retry_by FK
+        timestamptz manual_retry_at
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    delivery_attempts {
+        uuid id PK
+        uuid delivery_id FK
+        int attempt_number
+        int http_status
+        bigint response_time_ms
+        varchar error_type
+        varchar error_message
+        timestamptz started_at
+        timestamptz finished_at
+        varchar trigger_type
+    }
+
+    outbox {
+        uuid id PK
+        uuid delivery_id FK
+        varchar job_type
+        timestamptz available_at
+        timestamptz published_at
+        int publish_attempts
+        varchar last_error
+        timestamptz created_at
+    }
